@@ -1,3 +1,3 @@
 module github.com/soldiermoth/csvx
 
-go 1.12
+go 1.26
