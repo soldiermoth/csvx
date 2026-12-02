@@ -1,3 +1,5 @@
+version: 2
+
 before:
   hooks:
   - go mod download
@@ -14,23 +16,25 @@ builds:
     - arm
     - arm64
 archives:
-- replacements:
-    darwin: Darwin
-    linux: Linux
-    windows: Windows
-    386: i386
-    amd64: x86_64
+- # Keeps the archive names the old `replacements` block produced,
+  # e.g. csvx_1.2.3_Darwin_x86_64.tar.gz.
+  name_template: >-
+    {{ .ProjectName }}_{{ .Version }}_{{ title .Os }}_
+    {{- if eq .Arch "amd64" }}x86_64
+    {{- else if eq .Arch "386" }}i386
+    {{- else }}{{ .Arch }}{{ end }}
+    {{- with .Arm }}v{{ . }}{{ end }}
 brews:
-- tap:
+- repository:
     owner: soldiermoth
     name: homebrew-tap
-  folder: Formula
+  directory: Formula
   homepage:  https://github.com/soldiermoth/csvx
   description: CSV File Utility
 checksum:
   name_template: 'checksums.txt'
 snapshot:
-  name_template: "{{ .Tag }}-next"
+  version_template: "{{ .Tag }}-next"
 changelog:
   sort: asc
   filters:

@@ -3,12 +3,14 @@ package main
 import (
 	"bufio"
 	"encoding/csv"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
-	"io/ioutil"
 	"log"
+	"maps"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -68,8 +70,8 @@ func main() {
 		err = csvxlib.Pipe(csvr, w, transforms...)
 	)
 	w.Flush()
-	if err != nil && err != io.EOF {
-		log.Fatal("Problem processing csv", err)
+	if err != nil && !errors.Is(err, io.EOF) {
+		log.Fatalf("Problem processing csv: %v", err)
 	}
 	if *printHeaders {
 		headerOut := csvxlib.NewTableWriter(out)
@@ -84,10 +86,10 @@ type FlagIntSlice []int
 
 func (f *FlagIntSlice) String() string { return fmt.Sprintf("%#v", *f) }
 func (f *FlagIntSlice) Set(in string) error {
-	for _, s := range strings.Split(in, ",") {
+	for s := range strings.SplitSeq(in, ",") {
 		i, err := strconv.Atoi(s)
 		if err != nil {
-			return fmt.Errorf("could not parse %q as a number %w", s, err)
+			return fmt.Errorf("could not parse %q as a number: %w", s, err)
 		}
 		*f = append(*f, i)
 	}
@@ -108,11 +110,9 @@ func (f *FlagRune) Set(in string) error {
 
 type OutputMap map[string]func(io.Writer) csvxlib.Writer
 
-func (o OutputMap) Keys() (keys []string) {
-	for key := range outputs {
-		keys = append(keys, key)
-	}
-	return
+// Keys returns the output format names in sorted order.
+func (o OutputMap) Keys() []string {
+	return slices.Sorted(maps.Keys(o))
 }
 
 func newInputReader() io.ReadCloser {
@@ -125,7 +125,7 @@ func newInputReader() io.ReadCloser {
 		if len(args) > 0 {
 			log.Fatal("no arguments expected when reading from stdin")
 		}
-		return ioutil.NopCloser(os.Stdin)
+		return io.NopCloser(os.Stdin)
 	}
 	// Let's open a file
 	if len(args) == 1 {
